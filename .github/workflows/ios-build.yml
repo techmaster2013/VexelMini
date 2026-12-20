@@ -1,0 +1,56 @@
+name: VexelMini iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "App/**"
+      - ".github/workflows/ios-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "App/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build iOS Simulator app
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild \
+            -resolvePackageDependencies \
+            -project App/VexelMini.xcodeproj \
+            -scheme VexelMini
+
+      - name: Build VexelMini for iOS Simulator
+        run: |
+          xcodebuild \
+            -project App/VexelMini.xcodeproj \
+            -scheme VexelMini \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/VexelMiniDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: VexelMini-iOS-Simulator
+          path: ${{ runner.temp }}/VexelMiniDerivedData/Build/Products/Debug-iphonesimulator/VexelMini.app
+          if-no-files-found: error
+          retention-days: 7
